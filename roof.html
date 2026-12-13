@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rooftop Sprint</title>
+<style>
+body {
+  margin:0;
+  background:#101b35;
+  color:white;
+  font-family:Arial;
+  text-align:center;
+}
+h2 {color:#ffda55;}
+#hud {
+  display:flex;
+  justify-content:space-around;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:10px;
+  background:#202e50;
+}
+canvas {
+  width:96%;
+  max-width:900px;
+  background:#8bd4f5;
+  border:3px solid white;
+  border-radius:10px;
+}
+button {
+  padding:13px 20px;
+  margin:8px;
+  border:0;
+  border-radius:10px;
+  background:#ffbd35;
+  font-weight:bold;
+  font-size:16px;
+}
+#result {
+  display:none;
+  background:#26385d;
+  border:2px solid #ffda55;
+  border-radius:15px;
+  margin:15px auto;
+  padding:15px;
+  max-width:400px;
+}
+.controls {margin:10px;}
+</style>
+</head>
+<body>
+
+<h2>🏃 ROOFTOP SPRINT</h2>
+
+<div id="hud">
+  <span id="level">Level: 1</span>
+  <span id="score">Score: 0</span>
+  <span id="coins">Coins: 0</span>
+  <span id="lives">Lives: 3</span>
+  <span id="timer">Time: 0</span>
+</div>
+
+<canvas id="game" width="900" height="400"></canvas>
+
+<div class="controls">
+  <button id="left">◀ LEFT</button>
+  <button id="jump">⬆ JUMP</button>
+  <button id="right">RIGHT ▶</button>
+</div>
+
+<div id="message">Reach the Finish Line!</div>
+
+<div id="result">
+  <h2 id="resultTitle">LEVEL COMPLETED!</h2>
+  <p id="finalScore"></p>
+  <p id="finalTime"></p>
+  <p id="finalCoins"></p>
+  <p id="finalLives"></p>
+  <button id="nextButton" onclick="nextLevel()">
+    NEXT LEVEL ➜
+  </button>
+  <button id="retryButton" onclick="retryLevel()">
+    RETRY
+  </button>
+</div>
+
+<button onclick="restartGame()">RESTART GAME</button>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const levels = [
+  {
+    name:"Small Gap",
+    obstacles:[
+      {x:270,w:35,type:"gap"},
+      {x:550,w:42,type:"gap"},
+      {x:780,w:35,type:"gap"}
+    ],
+    coins:[180,390,650,900]
+  },
+  {
+    name:"Water Run",
+    obstacles:[
+      {x:260,w:48,type:"water"},
+      {x:470,w:38,type:"water"},
+      {x:700,w:55,type:"water"},
+      {x:880,w:40,type:"water"}
+    ],
+    coins:[180,370,600,820,1000]
+  },
+  {
+    name:"Fire Jump",
+    obstacles:[
+      {x:280,w:32,type:"fire"},
+      {x:490,w:42,type:"fire"},
+      {x:730,w:32,type:"fire"},
+      {x:900,w:40,type:"fire"}
+    ],
+    coins:[180,390,630,850,1030]
+  },
+  {
+    name:"Spike Run",
+    obstacles:[
+      {x:260,w:42,type:"spikes"},
+      {x:420,w:42,type:"spikes"},
+      {x:650,w:42,type:"spikes"},
+      {x:870,w:42,type:"spikes"}
+    ],
+    coins:[170,350,550,780,1020]
+  },
+  {
+    name:"Final Sprint",
+    obstacles:[
+      {x:220,w:38,type:"gap"},
+      {x:380,w:45,type:"water"},
+      {x:550,w:35,type:"fire"},
+      {x:720,w:42,type:"spikes"},
+      {x:900,w:38,type:"gap"},
+      {x:1040,w:40,type:"fire"}
+    ],
+    coins:[150,330,490,650,850,1100]
+  }
+];
+
+let levelIndex=0;
+let player={};
+let camera=0;
+let score=0;
+let coins=0;
+let lives=3;
+let levelCoins=0;
+let levelScore=0;
+let levelStart=Date.now();
+let levelTime=0;
+let gameOver=false;
+let completed=false;
+let keys={left:false,right:false};
+let collected=[];
+
+function loadLevel(){
+  player={
+    x:60,y:270,w:28,h:40,
+    vx:0,vy:0,grounded:false
+  };
+
+  camera=0;
+  collected=[];
+  levelCoins=0;
+  levelScore=0;
+  levelStart=Date.now();
+  gameOver=false;
+  completed=false;
+
+  document.getElementById("result").style.display="none";
+  document.getElementById("message").innerText=
+    "Level "+(levelIndex+1)+": "+levels[levelIndex].name;
+
+  updateHUD();
+}
+
+function updateHUD(){
+  document.getElementById("level").innerText=
+    "Level: "+(levelIndex+1);
+
+  document.getElementById("score").innerText=
+    "Score: "+score;
+
+  document.getElementById("coins").innerText=
+    "Coins: "+coins;
+
+  document.getElementById("lives").innerText=
+    "Lives: "+lives;
+}
+
+function drawBackground(){
+  ctx.fillStyle="#8bd4f5";
+  ctx.fillRect(0,0,900,400);
+
+  ctx.fillStyle="#ffdf59";
+  ctx.beginPath();
+  ctx.arc(760,65,32,0,Math.PI*2);
+  ctx.fill();
+
+  for(let i=0;i<10;i++){
+    let x=i*120-(camera*.3)%120;
+    ctx.fillStyle="#7185a8";
+    ctx.fillRect(x,160,80,150);
+
+    ctx.fillStyle="#fff1a6";
+    for(let j=0;j<3;j++){
+      ctx.fillRect(x+15+j*20,185,10,12);
+      ctx.fillRect(x+15+j*20,225,10,12);
+    }
+  }
+}
+
+function drawRoof(){
+  ctx.fillStyle="#343c58";
+  ctx.fillRect(0,310,900,90);
+
+  for(let o of levels[levelIndex].obstacles){
+    let x=o.x-camera;
+    if(x>900 || x+o.w<0) continue;
+
+    if(o.type==="gap"){
+      ctx.fillStyle="#8bd4f5";
+      ctx.fillRect(x,310,o.w,90);
+    }
+
+    if(o.type==="water"){
+      ctx.fillStyle="#087ee5";
+      ctx.fillRect(x,298,o.w,12);
+      ctx.fillStyle="#80eaff";
+      ctx.fillRect(x+5,300,o.w-10,3);
+    }
+
+    if(o.type==="fire"){
+      ctx.fillStyle="#ff5c24";
+      ctx.beginPath();
+      ctx.moveTo(x,310);
+      ctx.lineTo(x+o.w/2,270);
+      ctx.lineTo(x+o.w,310);
+      ctx.fill();
+    }
+
+    if(o.type==="spikes"){
+      ctx.fillStyle="#eeeeee";
+      for(let i=0;i<3;i++){
+        ctx.beginPath();
+        ctx.moveTo(x+i*14,310);
+        ctx.lineTo(x+7+i*14,280);
+        ctx.lineTo(x+14+i*14,310);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Finish line
+  let fx=1250-camera;
+  ctx.fillStyle="yellow";
+  ctx.fillRect(fx,220,8,90);
+  ctx.fillStyle="red";
+  ctx.fillRect(fx+8,220,55,25);
+  ctx.fillStyle="white";
+  ctx.font="16px Arial";
+  ctx.fillText("FINISH",fx-10,210);
+}
+
+function drawCoins(){
+  levels[levelIndex].coins.forEach((x,i)=>{
+    if(collected.includes(i)) return;
+
+    let sx=x-camera;
+    if(sx<0 || sx>900) return;
+
+    ctx.fillStyle="#ffdb24";
+    ctx.beginPath();
+    ctx.arc(sx,260,10,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="#a66b00";
+    ctx.font="12px Arial";
+    ctx.fillText("$",sx-4,264);
+  });
+}
+
+function drawPlayer(){
+  let x=player.x-camera;
+
+  ctx.fillStyle="#ed354d";
+  ctx.fillRect(x,player.y,player.w,player.h);
+
+  ctx.fillStyle="#ffd7a1";
+  ctx.fillRect(x+5,player.y-13,20,18);
+
+  ctx.fillStyle="#17233e";
+  ctx.fillRect(x+18,player.y-7,4,4);
+
+  ctx.fillStyle="#263d78";
+  ctx.fillRect(x+3,player.y+35,10,9);
+  ctx.fillRect(x+17,player.y+35,10,9);
+}
+
+function groundAt(x){
+  return !levels[levelIndex].obstacles.some(o=>
+    o.type==="gap" && x>o.x && x<o.x+o.w
+  );
+}
+
+function loseLife(){
+  lives--;
+  updateHUD();
+
+  if(lives<=0){
+    gameOver=true;
+    showResult(false);
+  } else {
+    player.x=60;
+    player.y=270;
+    player.vy=0;
+    player.vx=0;
+    camera=0;
+    document.getElementById("message").innerText=
+      "Life Lost! Try Again!";
+  }
+}
+
+function update(){
+  if(gameOver || completed) return;
+
+  let speed=3.2;
+
+  if(keys.right) player.vx=speed;
+  else if(keys.left) player.vx=-speed;
+  else player.vx=0;
+
+  player.x+=player.vx;
+
+  player.vy+=0.55;
+  player.y+=player.vy;
+
+  let center=player.x+player.w/2;
+  let bottom=player.y+player.h;
+
+  if(bottom>=310 && player.vy>=0 && groundAt(center)){
+    player.y=310-player.h;
+    player.vy=0;
+    player.grounded=true;
+  } else {
+    player.grounded=false;
+  }
+
+  // Obstacle collision
+  for(let o of levels[levelIndex].obstacles){
+    if(o.type==="gap") continue;
+
+    let hitX=center>o.x && center<o.x+o.w;
+    let hitY=bottom>280;
+
+    if(hitX && hitY){
+      loseLife();
+      return;
+    }
+  }
+
+  // Fall detection
+  if(player.y>410){
+    loseLife();
+    return;
+  }
+
+  // Collect coins
+  levels[levelIndex].coins.forEach((x,i)=>{
+    if(!collected.includes(i) &&
+       Math.abs(center-x)<20 &&
+       Math.abs(player.y+player.h/2-260)<55){
+
+      collected.push(i);
+      coins++;
+      levelCoins++;
+      score+=10;
+      levelScore+=10;
+    }
+  });
+
+  camera=Math.max(0,player.x-250);
+
+  levelTime=Math.floor((Date.now()-levelStart)/1000);
+
+  document.getElementById("timer").innerText=
+    "Time: "+levelTime+"s";
+
+  if(player.x>=1300){
+    completed=true;
+    score+=50;
+    levelScore+=50;
+    showResult(true);
+  }
+
+  updateHUD();
+}
+
+function showResult(success){
+  document.getElementById("result").style.display="block";
+
+  document.getElementById("resultTitle").innerText=
+    success ? "🏆 LEVEL COMPLETED!" : "GAME OVER";
+
+  document.getElementById("finalScore").innerText=
+    "⭐ Score: "+levelScore;
+
+  document.getElementById("finalTime").innerText=
+    "⏱ Time: "+levelTime+" seconds";
+
+  document.getElementById("finalCoins").innerText=
+    "🪙 Coins Collected: "+levelCoins;
+
+  document.getElementById("finalLives").innerText=
+    "❤️ Remaining Lives: "+lives;
+
+  document.getElementById("nextButton").style.display=
+    success && levelIndex<4 ? "inline-block":"none";
+
+  document.getElementById("retryButton").style.display=
+    success ? "none":"inline-block";
+
+  document.getElementById("message").innerText=
+    success ? "Great Job!":"No Lives Left!";
+}
+
+function nextLevel(){
+  if(levelIndex<4){
+    levelIndex++;
+    loadLevel();
+  } else {
+    document.getElementById("resultTitle").innerText=
+      "🎉 ALL 5 LEVELS COMPLETED!";
+
+    document.getElementById("nextButton").style.display="none";
+    document.getElementById("retryButton").style.display="none";
+    document.getElementById("message").innerText=
+      "You are the Rooftop Champion!";
+  }
+}
+
+function retryLevel(){
+  lives=3;
+  loadLevel();
+}
+
+function restartGame(){
+  levelIndex=0;
+  score=0;
+  coins=0;
+  lives=3;
+  loadLevel();
+}
+
+function jump(){
+  if(!gameOver && !completed && player.grounded){
+    player.vy=-10;
+    player.grounded=false;
+  }
+}
+
+// Keyboard controls
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowRight" || e.key==="d")
+    keys.right=true;
+
+  if(e.key==="ArrowLeft" || e.key==="a")
+    keys.left=true;
+
+  if(e.key===" " || e.key==="ArrowUp")
+    jump();
+});
+
+document.addEventListener("keyup",e=>{
+  if(e.key==="ArrowRight" || e.key==="d")
+    keys.right=false;
+
+  if(e.key==="ArrowLeft" || e.key==="a")
+    keys.left=false;
+});
+
+// Touch controls
+function holdButton(id,key){
+  let btn=document.getElementById(id);
+
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    keys[key]=true;
+  });
+
+  ["pointerup","pointerleave","pointercancel"].forEach(event=>{
+    btn.addEventListener(event,()=>{
+      keys[key]=false;
+    });
+  });
+}
+
+holdButton("left","left");
+holdButton("right","right");
+
+document.getElementById("jump").addEventListener(
+  "pointerdown",e=>{
+    e.preventDefault();
+    jump();
+  }
+);
+
+function loop(){
+  update();
+
+  drawBackground();
+  drawRoof();
+  drawCoins();
+  drawPlayer();
+
+  requestAnimationFrame(loop);
+}
+
+loadLevel();
+loop();
+</script>
+</body>
+</html>
