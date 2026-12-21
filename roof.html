@@ -123,3 +123,19 @@ function fs(){const d=document,e=d.documentElement;if(d.fullscreenElement)d.exit
 function pause(){if(state=='play'){state='pause';show('pz')}else if(state=='pause'){state='play';show(null)}}
 const mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function endLv(win,msg){
+if(win){state='done';const bonus=Math.floor(tl)*20+lives*200;sc+=bonus;const used=Math.round(tmax-tl),pr=sv.res[cur];
+  if(!pr||sc>=pr.s)sv.res[cur]={s:sc,c:coins,t:used};sv.u=Math.max(sv.u,Math.min(10,cur+2));store();beep(880,.4,'triangle');
+  $('dT').textContent='LEVEL '+(cur+1)+' COMPLETED!';
+  $('dS').innerHTML='<b>'+LV[cur].nm+'</b><br>Score: <b>'+sc+'</b> (time + lives bonus '+bonus+')<br>Coins: <b>'+coins+'</b> &nbsp; Time: <b>'+mm(used)+'</b> &nbsp; Lives left: <b>'+lives+'</b>';
+  $('nx').textContent=cur>=9?'🏆 Finish':'Next Level';show('done')}
+ else{state='fail';$('fT').textContent=msg;$('fS').innerHTML='Score: <b>'+sc+'</b> &nbsp; Coins: <b>'+coins+'</b>';show('fail')}}
+function nextLv(){if(cur>=9){let s=0,c=0,t=0;for(const k in sv.res){s+=sv.res[k].s;c+=sv.res[k].c;t+=sv.res[k].t}
+ $('wS').innerHTML='Total score: <b>'+s+'</b><br>Total coins: <b>'+c+'</b><br>Completion time: <b>'+mm(t)+'</b>';state='won';show('win')}else start(cur+1)}
+function hurt(){if(p.inv>0)return;lives--;beep(150,.4,'sawtooth',.08);if(lives<=0)return endLv(0,'GAME OVER');
+ p.x=cpt.x;p.y=cpt.y-p.h;p.vx=p.vy=0;p.cl=0;p.g=null;p.inv=1.6;cam.x=p.x-W*.36;cam.y=p.y-H*.6}
+const over=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+function res(a){for(const q of ALL){if(p.x+p.w>q.x&&p.x<q.x+q.w&&p.y+p.h>q.y&&p.y<q.y+q.h){
+ if(a==0){p.x=p.x+p.w/2<q.x+q.w/2?q.x-p.w:q.x+q.w;p.vx=0}
+ else if(pb<=q.y+14||(p.y+p.h/2<q.y+q.h/2&&p.vy>=0)){p.y=q.y-p.h;if(p.vy>0)p.vy=0;p.g=q;p.jc=0;if(q.cp&&q.x+60>cpt.x)cpt={x:q.x+60,y:q.y}}
+ else{p.y=q.y+q.h;if(p.vy<0)p.vy=0}}}}
+function step(dt){
