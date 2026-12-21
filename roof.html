@@ -28,26 +28,26 @@ body.play #hud{display:flex}body.play #bar{display:block}
 #tc{position:absolute;inset:0;display:none;pointer-events:none}
 body.t.play #tc{display:block}
 .tb{position:absolute;bottom:50px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.28);border:6px solid rgba(27,27,58,.7);color:#fff;font-size:72px;font-weight:800;display:flex;align-items:center;justify-content:center;pointer-events:auto}
-}
-button {
-  padding:13px 20px;
-  margin:8px;
-  border:0;
-  border-radius:10px;
-  background:#ffbd35;
-  font-weight:bold;
-  font-size:16px;
-}
-#result {
-  display:none;
-  background:#26385d;
-  border:2px solid #ffda55;
-  border-radius:15px;
-  margin:15px auto;
-  padding:15px;
-  max-width:400px;
-}
-.controls {margin:10px;}
+.tb:active{background:rgba(255,210,63,.7)}
+.tro{font-size:230px;line-height:1;animation:bob 1.2s ease-in-out infinite;filter:drop-shadow(0 0 50px gold)}
+@keyframes bob{50%{transform:translateY(-26px) rotate(5deg) scale(1.06)}}
+#rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0d1020;color:#ffd23f;font-size:24px;font-weight:800;z-index:9;text-align:center;padding:20px}
+@media(orientation:portrait){#rot{display:flex}}
+@media(prefers-reduced-motion:reduce){.tro{animation:none}}
+</style></head><body>
+<div id="rot">Rotate your device to landscape to play ROOF SPRING</div>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas>
+<div id="hud"><div class="pill" id="hLv"></div><div class="pill" id="hSc"></div><div class="pill" id="hCo"></div><div class="pill" id="hTm"></div><div class="pill" id="hLf"></div><div class="pill" id="hDs"></div><span class="sp"></span><button class="hb" onclick="pause()">⏸</button><button class="hb" onclick="restartLv()">⟳</button><button class="hb" id="hSn" onclick="tsnd()">🔊</button><button class="hb" onclick="fs()">⛶</button></div>
+<div id="bar"><i id="bi"></i></div>
+<div id="tc"><div class="tb" data-k="l" style="left:40px">◀</div><div class="tb" data-k="r" style="left:270px">▶</div><div class="tb" data-k="d" style="right:40px;bottom:260px;width:150px;height:150px;font-size:54px">▼</div><div class="tb" data-k="u" style="right:210px;bottom:260px;width:150px;height:150px;font-size:54px">▲</div><div class="tb" data-k="j" style="right:40px;font-size:44px">JUMP</div></div>
+<div class="scr on" id="menu"><h1>ROOF SPRING</h1><p class="t">Race across connected rooftops with vertical shortcuts.</p>
+<div class="row"><button class="s" onclick="play()">▶ Play</button><button onclick="show('ins')">Instructions</button><button onclick="lsel()">Level Selection</button></div>
+<div class="row"><button id="sb" onclick="tsnd()">Sound: ON</button><button class="r" id="rb" onclick="rest()">Restart</button><button onclick="fs()">Full Screen</button></div></div>
+<div class="scr" id="ins"><h2>HOW TO PLAY</h2><p class="t"><b>◀ ▶</b> or <b>A D</b> run &nbsp; <b>Space</b> or <b>▲</b> jump (hold for higher)<br><b>▲ ▼</b> climb a ladder when you stand at it &nbsp; <b>P</b> pause &nbsp; <b>F</b> full screen<br>On touch screens use the on-screen buttons.<br><br>Use ladders, springboards 🟥 and elevators to reach higher rooftops. Ride moving platforms and bridges across wide gaps. Avoid spikes and gaps (water or street). Collect coins, gold coins and ⭐ time stars. Reach the finish flag before the timer ends. You have 5 lives per level, and you restart from the last rooftop you reached.</p><button onclick="show('menu')">Back</button></div>
+<div class="scr" id="lvs"><h2>SELECT LEVEL</h2><div id="lv"></div><button onclick="show('menu')">Back</button></div>
+<div class="scr" id="done"><h2 id="dT"></h2><div class="st" id="dS"></div><div class="row"><button class="r" onclick="start(cur)">Retry</button><button class="s" id="nx" onclick="nextLv()">Next Level</button></div></div>
+<div class="scr" id="fail"><h2 id="fT"></h2><div class="st" id="fS"></div><div class="row"><button class="s" onclick="start(cur)">Retry</button><button onclick="show('menu');state='menu'">Menu</button></div></div>
+<div class="scr" id="pz"><h2>PAUSED</h2><div class="row"><button class="s" onclick="pause()">Resume</button><button class="r" onclick="start(cur)">Restart Level</button><button onclick="state='menu';show('menu')">Menu</button></div></div>
 </style>
 </head>
 <body>
