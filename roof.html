@@ -79,3 +79,20 @@ function build(i){
  let c=mk(0,760,640);row(c);
  for(let k=0;k<=L.n;k++){
   const last=k==L.n;let t='g',tot=0;
+ if(!last){for(const v in L.f)tot+=L.f[v];let pk=r()*tot;for(const e in L.f){if((pk-=L.f[e])<0){t=e;break}}}
+  if(c.w<300&&t!='g')t='g';
+  let rx=c.x+c.w,ry=c.y,nx,ny,w=last?760:R(...L.w)|0,wind=0;
+  if(t=='step'){const m=mk(rx+R(110,170),ry-R(-40,40),170,0);o.Co.push({x:m.x+85,y:m.y-80,t:0});c=m;rx=m.x+170;ry=m.y;t='g'}
+  if(t=='ladder'){const dy=R(220,400);nx=rx;ny=ry-dy;o.Lad.push({x:rx-46,y:ny,w:46,h:dy})}
+  else if(t=='spring'){const dy=R(200,360);nx=rx;ny=ry-dy;o.Spr.push({x:rx-140,y:ry-22,w:84,h:22,t:0})}
+  else if(t=='elev'){const dy=R(300,520);nx=rx+190;ny=ry-dy;o.Mv.push({k:'v',x:rx+20,y:ry,w:140,h:22,y0:ry,y1:ny,ph:R(0,6)})}
+  else if(t=='mov'){const gp=R(320,400);nx=rx+gp;ny=ry-R(-30,40);o.Mv.push({k:'h',x:rx+4,x0:rx+4,x1:nx-154,w:150,h:22,y:(ry+ny)/2,ph:R(0,6)})}
+  else if(t=='bridge'){const gp=R(260,360);nx=rx+gp;ny=ry;o.P.push({x:rx,y:ry,w:gp,h:16,br:1,cp:0})}
+  else if(t=='mbridge'){const gp=R(260,340);nx=rx+gp;ny=ry;o.Mv.push({k:'b',x:rx,y:ry,w:gp,h:16,y0:ry,ph:R(0,6)})}
+  else{let dy=R(...L.dy),gp=R(...L.gap);if(last){dy=0;gp=R(120,160)}
+   if(!last&&L.wd&&r()<L.wd){wind=1;gp=R(90,150)}
+   if(dy>0)gp=Math.min(gp,215-dy*.6);nx=rx+gp;ny=ry-dy}
+  const q=mk(nx,ny,w);
+  if(wind)o.Wd.push({x:rx-200,w:nx-rx+400,fx:(r()<.5?-1:1)*130});
+  if(nx-rx>60)for(let a=0;a<3;a++)o.Co.push({x:rx+(nx-rx)*(a+1)/4,y:Math.min(ry,ny)-110-(a==1?50:0),t:0});
+  if(!last){row(q);
